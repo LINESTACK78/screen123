@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Screenwave — Admin</title>
+<style>
+  :root{--bg:#0b0e13;--card:#121620;--text:#e7ecf5;--muted:#8b94a7;--accent:#00d4ff}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui}
+  a{color:inherit;text-decoration:none}
+  .nav{display:flex;gap:14px;align-items:center;padding:16px 24px;background:#0b0e13cc;backdrop-filter:blur(6px);position:sticky;top:0}
+  .brand{font-weight:800}.brand span{color:var(--accent)}
+  .container{max-width:1100px;margin:0 auto;padding:24px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:16px;overflow:hidden}
+  .pad{padding:16px}
+  input,textarea,select{width:100%;background:#0f131c;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px;color:var(--text)}
+  .btn{background:#1a2232;color:var(--text);border:1px solid rgba(255,255,255,.1);padding:10px 14px;border-radius:12px;cursor:pointer}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .list{display:flex;flex-direction:column;gap:10px;max-height:360px;overflow:auto}
+  .item{display:flex;gap:10px;align-items:center;background:#0f131c;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px}
+  .item img{width:48px;height:72px;object-fit:cover;border-radius:8px}
+  @media (max-width:1000px){ .grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="nav">
+  <div class="brand">Screen<span>wave</span></div>
+  <a href="index.html">Home</a><a href="movies.html">Movies</a><a href="events.html">Events</a><a href="news.html">News</a>
+</div>
+<div class="container">
+  <h1>Admin Panel</h1>
+  <p style="color:#8b94a7">This demo stores data in your browser using <code>localStorage</code>. In production, connect this form to your CMS or API.</p>
+
+  <div class="grid">
+    <!-- Add Movie -->
+    <div class="card"><div class="pad">
+      <h2>Add / Edit Movie</h2>
+      <div class="row">
+        <input id="mTitle" placeholder="Title"/>
+        <input id="mYear" placeholder="Year" type="number" />
+      </div>
+      <div class="row">
+        <input id="mGenres" placeholder="Genres (comma separated)"/>
+        <select id="mStatus">
+          <option value="in_cinemas">In Cinemas</option>
+          <option value="coming_soon">Coming Soon</option>
+          <option value="streaming">Streaming</option>
+        </select>
+      </div>
+      <textarea id="mCaption" rows="2" placeholder="Short caption"></textarea>
+      <textarea id="mSynopsis" rows="4" placeholder="Synopsis"></textarea>
+      <div class="row">
+        <input id="mTrailer" placeholder="Trailer URL (YouTube/Vimeo embed)"/>
+        <input id="mCast" placeholder="Cast names (comma separated)"/>
+      </div>
+      <div class="row">
+        <input id="mCrew" placeholder="Crew entries like Director: Name, Writer: Name"/>
+        <input id="mScreenings" placeholder="Screenings like 2025-08-20 19:00|Kampala Cinema 1, ..." />
+      </div>
+      <div>
+        <label>Poster (upload or URL):</label>
+        <input type="file" id="mPosterFile" accept="image/*"/>
+        <input id="mPosterUrl" placeholder="or paste image URL"/>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn" id="saveMovie">Save Movie</button>
+        <button class="btn" id="resetDB">Reset Demo Data</button>
+      </div>
+      <h3 style="margin-top:14px">Movies</h3>
+      <div id="movieList" class="list"></div>
+    </div></div>
+
+    <!-- Add Event & News -->
+    <div class="card"><div class="pad">
+      <h2>Add Event</h2>
+      <input id="eTitle" placeholder="Event title"/>
+      <div class="row">
+        <input id="eDate" type="date" />
+        <input id="eVenue" placeholder="Venue" />
+      </div>
+      <textarea id="eDesc" rows="3" placeholder="Description"></textarea>
+      <div style="margin-top:8px"><button class="btn" id="saveEvent">Save Event</button></div>
+
+      <h2 style="margin-top:18px">Add News Article</h2>
+      <input id="nTitle" placeholder="Title"/>
+      <textarea id="nBody" rows="4" placeholder="Body"></textarea>
+      <div class="row">
+        <input id="nDate" type="date"/>
+        <button class="btn" id="saveNews">Publish</button>
+      </div>
+      <h3 style="margin-top:14px">Articles</h3>
+      <div id="newsList" class="list"></div>
+    </div></div>
+  </div>
+</div>
+
+<script>
+const LS_KEY='screenwaveData';
+const seedData = {
+  movies: [
+    {id:'m1', title:'River of Stars', genres:['Drama','Adventure'], year:2025, status:'in_cinemas',
+     caption:'A journey through the wild heart of Africa.',
+     poster:'https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?q=80&w=800&auto=format&fit=crop',
+     trailer:'https://www.youtube.com/embed/ScMzIvxBSi4',
+     cast:[{name:'Amara K.'},{name:'Daniel O.'}], crew:[{role:'Director',name:'Z. Naka'}],
+     screenings:[{date:'2025-08-14', time:'19:00', venue:'Kampala Cinema 1'},{date:'2025-08-15', time:'16:00', venue:'Kampala Cinema 2'}]
+    }
+  ],
+  events:[],
+  news:[]
+};
+function getDB(){
+  let db = localStorage.getItem(LS_KEY);
+  if(!db){ localStorage.setItem(LS_KEY, JSON.stringify(seedData)); db = JSON.stringify(seedData); }
+  return JSON.parse(db);
+}
+function setDB(db){ localStorage.setItem(LS_KEY, JSON.stringify(db)); renderLists(); }
+function uid(prefix='id'){ return prefix+Math.random().toString(36).slice(2,8); }
+
+async function readPoster(){
+  const f = document.getElementById('mPosterFile').files[0];
+  if(!f) return document.getElementById('mPosterUrl').value.trim();
+  return new Promise(res=>{
+    const r = new FileReader(); r.onload = ()=>res(r.result); r.readAsDataURL(f);
+  });
+}
+
+document.getElementById('saveMovie').onclick = async ()=>{
+  const db = getDB();
+  const m = {
+    id: uid('m'),
+    title: mTitle.value.trim(),
+    year: parseInt(mYear.value)||new Date().getFullYear(),
+    genres: mGenres.value.split(',').map(s=>s.trim()).filter(Boolean),
+    status: mStatus.value,
+    caption: mCaption.value.trim(),
+    synopsis: mSynopsis.value.trim(),
+    trailer: mTrailer.value.trim(),
+    cast: mCast.value.split(',').map(n=>({name:n.trim()})).filter(x=>x.name),
+    crew: mCrew.value.split(',').map(p=>{const [role,...rest]=p.split(':');return role?{role:role.trim(),name:rest.join(':').trim()}:null}).filter(Boolean),
+    screenings: mScreenings.value.split(',').map(s=>{
+      const [dt,venue]=s.split('|'); if(!dt||!venue) return null;
+      const [date,time]=dt.trim().split(' ');
+      return {date,time,venue:venue.trim()};
+    }).filter(Boolean),
+    poster: await readPoster()
+  };
+  if(!m.title || !m.poster){ alert('Need a title and poster.'); return; }
+  db.movies.unshift(m); setDB(db); alert('Movie saved!');
+  document.querySelectorAll('input,textarea').forEach(i=>i.value='');
+  mStatus.value='in_cinemas';
+};
+
+document.getElementById('saveEvent').onclick = ()=>{
+  const db=getDB();
+  const e={id:uid('e'), title:eTitle.value.trim(), date:eDate.value, venue:eVenue.value.trim(), description:eDesc.value.trim(), photos:[]};
+  if(!e.title) return alert('Title required');
+  db.events.unshift(e); setDB(db); alert('Event saved!');
+  eTitle.value=eVenue.value=eDesc.value=''; eDate.value='';
+};
+
+document.getElementById('saveNews').onclick = ()=>{
+  const db=getDB();
+  const n={id:uid('n'), title:nTitle.value.trim(), body:nBody.value.trim(), date:nDate.value||new Date().toISOString().slice(0,10)};
+  if(!n.title) return alert('Title required');
+  db.news.unshift(n); setDB(db); alert('Article published!');
+  nTitle.value=nBody.value=''; nDate.value='';
+};
+
+document.getElementById('resetDB').onclick=()=>{
+  if(confirm('Reset demo data? This clears your local content.')){ localStorage.removeItem(LS_KEY); alert('Reset. Reloading.'); location.reload(); }
+};
+
+function renderLists(){
+  const {movies=[],news=[]}=getDB();
+  movieList.innerHTML = movies.map(m=>`
+    <div class="item">
+      <img src="${m.poster}"/><div style="display:flex;flex-direction:column">
+        <strong>${m.title}</strong>
+        <small style="color:#8b94a7">${(m.genres||[]).join(' • ')} • ${m.year} • ${m.status}</small>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <a class="btn" href="movie.html?id=${m.id}" target="_blank">View</a>
+        <button class="btn" onclick="deleteMovie('${m.id}')">Delete</button>
+      </div>
+    </div>`).join('') || '<p style="color:#8b94a7">No movies yet.</p>';
+  newsList.innerHTML = news.map(n=>`<div class="item"><div style="font-weight:600">${n.title}</div><div style="margin-left:auto"><button class="btn" onclick="deleteNews('${n.id}')">Delete</button></div></div>`).join('') || '<p style="color:#8b94a7">No articles.</p>';
+}
+function deleteMovie(id){
+  const db=getDB(); db.movies = db.movies.filter(m=>m.id!==id); setDB(db); renderLists();
+}
+function deleteNews(id){
+  const db=getDB(); db.news = db.news.filter(n=>n.id!==id); setDB(db); renderLists();
+}
+renderLists();
+</script>
+</body>
+</html>

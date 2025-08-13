@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Screenwave — Home</title>
+<link rel="icon" href="data:," />
+<style>
+  :root{
+    --bg:#0b0e13; --card:#121620; --muted:#8b94a7; --text:#e7ecf5;
+    --accent:#00d4ff; --accent-2:#ff3d71; --ring:rgba(0,212,255,.3)
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Arial,Helvetica,sans-serif}
+  a{color:inherit;text-decoration:none}
+  img{max-width:100%;display:block}
+  .container{max-width:1200px;margin:0 auto;padding:24px}
+  header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg, rgba(11,14,19,0.98), rgba(11,14,19,0.7) 60%, transparent)}
+  .nav{display:flex;align-items:center;gap:16px; padding:16px 24px}
+  .brand{font-weight:800;letter-spacing:.5px}
+  .brand span{color:var(--accent)}
+  .spacer{flex:1}
+  .btn{background:linear-gradient(90deg,var(--accent),#41f2ff);color:#002c38;border:0;padding:10px 16px;border-radius:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,212,255,.25)}
+  .btn.secondary{background:#1a2232;color:var(--text);box-shadow:0 0 0 1px rgba(255,255,255,.06) inset}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.1)}
+  .menu a{padding:8px 10px;border-radius:10px}
+  .menu a:hover{background:rgba(255,255,255,.06)}
+  .toolbar{display:flex;gap:10px;align-items:center}
+  /* Hero */
+  .hero{position:relative;border-radius:22px;overflow:hidden;height:54vh;min-height:420px;background:#090c12}
+  .slide{position:absolute;inset:0;opacity:0;transition:opacity .6s ease}
+  .slide.active{opacity:1}
+  .slide img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.55) saturate(1.1)}
+  .slide .content{position:absolute;bottom:0;left:0;right:0;padding:28px;display:grid;grid-template-columns:1.2fr .8fr;gap:24px}
+  .hero .card{background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.65));backdrop-filter:blur(6px);border-radius:18px;padding:18px;border:1px solid rgba(255,255,255,.08)}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+  .tag{font-size:12px;padding:6px 10px;border:1px solid rgba(255,255,255,.15);border-radius:999px;color:var(--muted)}
+  .cta{display:flex;gap:12px;flex-wrap:wrap}
+  /* Sections */
+  .section{margin:34px 0 10px}
+  .section h2{margin:0 0 12px;font-size:22px;display:flex;align-items:center;gap:8px}
+  .rail{display:grid;grid-auto-flow:column;grid-auto-columns:calc(20% - 12px);gap:15px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x mandatory}
+  .rail::-webkit-scrollbar{height:8px}
+  .rail::-webkit-scrollbar-thumb{background:#1f2635;border-radius:99px}
+  .tile{scroll-snap-align:start;background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+  .tile .poster{aspect-ratio:2/3;object-fit:cover}
+  .tile .meta{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+  .meta small{color:var(--muted)}
+  .quick{display:flex;gap:10px;flex-wrap:wrap}
+  footer{margin:50px 0 20px;color:var(--muted);text-align:center}
+  @media (max-width:960px){ .slide .content{grid-template-columns:1fr} .rail{grid-auto-columns:48%} }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <div class="brand">Screen<span>wave</span></div>
+    <nav class="menu">
+      <a href="index.html">Home</a>
+      <a href="movies.html">Movies</a>
+      <a href="events.html">Events</a>
+      <a href="news.html">News</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="toolbar">
+      <select id="lang" class="btn ghost" title="Language">
+        <option value="en">EN</option>
+        <option value="lg">LG</option>
+      </select>
+      <a class="btn secondary" href="movies.html#now">Now Showing</a>
+      <a class="btn" href="admin.html">Admin</a>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- HERO SLIDER -->
+  <section class="hero" id="hero"></section>
+
+  <!-- QUICK LINKS -->
+  <div class="section">
+    <div class="quick">
+      <a class="btn ghost" href="movies.html#coming">Coming Soon</a>
+      <a class="btn ghost" href="events.html">Premieres</a>
+      <a class="btn ghost" href="news.html">Articles</a>
+    </div>
+  </div>
+
+  <!-- NOW SHOWING -->
+  <section class="section">
+    <h2>Now Showing</h2>
+    <div class="rail" id="now-rail"></div>
+  </section>
+
+  <!-- COMING SOON -->
+  <section class="section">
+    <h2>Coming Soon</h2>
+    <div class="rail" id="soon-rail"></div>
+  </section>
+
+  <footer>© <span id="year"></span> Screenwave. All rights reserved.</footer>
+</div>
+
+<script>
+/** ------- Tiny Data Layer (localStorage) ------- **/
+const LS_KEY='screenwaveData';
+const seedData = {
+  movies: [
+    {id:'m1', title:'River of Stars', genres:['Drama','Adventure'], year:2025, status:'in_cinemas',
+     caption:'A journey through the wild heart of Africa.',
+     poster:'https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?q=80&w=1200&auto=format&fit=crop',
+     trailer:'https://www.youtube.com/embed/ScMzIvxBSi4',
+     cast:[{name:'Amara K.'},{name:'Daniel O.'}], crew:[{role:'Director',name:'Z. Naka'}],
+     screenings:[{date:'2025-08-14', time:'19:00', venue:'Kampala Cinema 1'},{date:'2025-08-15', time:'16:00', venue:'Kampala Cinema 2'}]
+    },
+    {id:'m2', title:'Electric Savannah', genres:['Sci-Fi'], year:2025, status:'coming_soon',
+     caption:'When the plains awaken with light, legends return.',
+     poster:'https://images.unsplash.com/photo-1529101091764-c3526daf38fe?q=80&w=1200&auto=format&fit=crop',
+     trailer:'https://www.youtube.com/embed/dQw4w9WgXcQ',
+     cast:[{name:'L. Tendo'}], crew:[{role:'Director',name:'M. Sanyu'}],
+     screenings:[]
+    },
+    {id:'m3', title:'Nambi', genres:['Fantasy','Drama'], year:2025, status:'in_cinemas',
+     caption:'A modern retelling of the Nambi & Kintu legend.',
+     poster:'https://images.unsplash.com/photo-1558980394-0c0dcb837cfe?q=80&w=1200&auto=format&fit=crop',
+     trailer:'https://www.youtube.com/embed/ScMzIvxBSi4',
+     cast:[{name:'Nalongo A.'}], crew:[{role:'Director',name:'Okello P.'}],
+     screenings:[{date:'2025-08-16', time:'20:00', venue:'Galaxy Cinemax'}]
+    },
+  ],
+  events:[
+    {id:'e1', title:'Nambi Red Carpet Premiere', date:'2025-08-16', venue:'Galaxy Cinemax', description:'Dress to impress. Meet the cast.', photos:[]}
+  ],
+  news:[
+    {id:'n1', title:'Behind the Scenes of Nambi', body:'We sat with the crew...', date:'2025-08-10'}
+  ]
+};
+function getDB(){
+  let db = localStorage.getItem(LS_KEY);
+  if(!db){ localStorage.setItem(LS_KEY, JSON.stringify(seedData)); db = JSON.stringify(seedData); }
+  return JSON.parse(db);
+}
+function setDB(db){ localStorage.setItem(LS_KEY, JSON.stringify(db)); }
+
+/** ------- i18n (EN / Luganda placeholder) ------- **/
+const i18n = {
+  en: { now:'Now Showing', soon:'Coming Soon', buy:'Buy Tickets', watch:'Watch Trailer' },
+  lg: { now:'Mu Kkino Kati', soon:'Kujja Kuviira', buy:'Gula Tikiti', watch:'Laba Trailer' }
+};
+const $ = (q,el=document)=>el.querySelector(q);
+const $$ = (q,el=document)=>[...el.querySelectorAll(q)];
+
+/** ------- Hero Slider ------- **/
+function renderHero(movies){
+  const el = $('#hero');
+  el.innerHTML = '';
+  const top = movies.slice(0,3);
+  top.forEach((m,i)=>{
+    const slide = document.createElement('div');
+    slide.className='slide'+(i===0?' active':'');
+    slide.innerHTML = `
+      <img class="bg" src="${m.poster}" alt="${m.title}">
+      <div class="content">
+        <div class="card">
+          <h1 style="margin:0 0 6px;font-size:28px">${m.title}</h1>
+          <div class="tags">${m.genres.map(g=>`<span class="tag">${g}</span>`).join('')}</div>
+          <p style="color:var(--muted)">${m.caption||''}</p>
+          <div class="cta">
+            <a class="btn" href="movie.html?id=${m.id}">Learn More</a>
+            <a class="btn secondary" href="${m.trailer}" target="_blank">Watch Trailer</a>
+          </div>
+        </div>
+        <div class="card">
+          <iframe width="100%" height="280" src="${m.trailer}" title="Trailer" frameborder="0" allowfullscreen></iframe>
+        </div>
+      </div>`;
+    el.appendChild(slide);
+  });
+  // autoplay
+  let idx=0; setInterval(()=>{
+    const slides = $$('.slide',el);
+    slides.forEach(s=>s.classList.remove('active'));
+    idx = (idx+1)%slides.length;
+    slides[idx].classList.add('active');
+  }, 5000);
+}
+
+/** ------- Rails ------- **/
+function movieTile(m){
+  return `
+  <a class="tile" href="movie.html?id=${m.id}">
+    <img class="poster" src="${m.poster}" alt="${m.title}" loading="lazy">
+    <div class="meta">
+      <strong style="font-size:14px;line-height:1.2">${m.title}</strong>
+      <small>${m.genres.join(' • ')} • ${m.year}</small>
+      <small style="opacity:.8">${m.caption||''}</small>
+    </div>
+  </a>`;
+}
+
+function renderRails(db){
+  $('#now-rail').innerHTML = db.movies.filter(m=>m.status==='in_cinemas').map(movieTile).join('');
+  $('#soon-rail').innerHTML = db.movies.filter(m=>m.status==='coming_soon').map(movieTile).join('');
+}
+
+/** ------- Init ------- **/
+function init(){
+  const db = getDB();
+  renderHero(db.movies);
+  renderRails(db);
+  $('#year').textContent = new Date().getFullYear();
+
+  // language switcher (simple demo)
+  $('#lang').addEventListener('change', e=>{
+    const t = i18n[e.target.value];
+    document.querySelectorAll('.section h2')[0].firstChild.nodeValue = t.now+' ';
+    document.querySelectorAll('.section h2')[1].firstChild.nodeValue = t.soon+' ';
+  });
+}
+init();
+</script>
+</body>
+</html>

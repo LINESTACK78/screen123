@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Screenwave — Events</title>
+<style>
+  :root{--bg:#0b0e13;--card:#121620;--text:#e7ecf5;--muted:#8b94a7}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui}
+  a{color:inherit;text-decoration:none}
+  .nav{display:flex;gap:14px;align-items:center;padding:16px 24px;position:sticky;top:0;background:#0b0e13cc;backdrop-filter:blur(6px)}
+  .brand{font-weight:800}.brand span{color:#00d4ff}
+  .container{max-width:1000px;margin:0 auto;padding:24px}
+  .card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:16px;overflow:hidden;margin-bottom:14px}
+  .pad{padding:16px}
+  .grid{display:grid;grid-template-columns:1fr 280px;gap:16px}
+  input,textarea{width:100%;background:#0f131c;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px;color:var(--text)}
+  .btn{background:#1a2232;color:var(--text);border:1px solid rgba(255,255,255,.1);padding:10px 14px;border-radius:12px;cursor:pointer}
+  @media (max-width:900px){ .grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="nav">
+  <div class="brand">Screen<span>wave</span></div>
+  <a href="index.html">Home</a><a href="movies.html">Movies</a><a href="events.html">Events</a><a href="news.html">News</a><a href="about.html">About</a><a href="contact.html">Contact</a>
+  <div style="margin-left:auto"></div><a class="btn" href="admin.html">Admin</a>
+</div>
+<div class="container">
+  <h1>Events & Premieres</h1>
+  <div id="list"></div>
+</div>
+<script>
+const LS_KEY='screenwaveData';
+function getDB(){return JSON.parse(localStorage.getItem(LS_KEY)||'{"events":[]}');}
+const $=(q,el=document)=>el.querySelector(q);
+
+function render(){
+  const {events=[]}=getDB();
+  $('#list').innerHTML = events.map(e=>`
+    <div class="card">
+      <div class="pad grid">
+        <div>
+          <h2 style="margin:0">${e.title}</h2>
+          <p style="color:#8b94a7">${e.date} • ${e.venue}</p>
+          <p>${e.description||''}</p>
+          ${(e.photos||[]).length?`<div style="display:flex;gap:8px;flex-wrap:wrap">${e.photos.map(p=>`<img src="${p}" style="width:140px;height:100px;object-fit:cover;border-radius:10px">`).join('')}</div>`:''}
+        </div>
+        <div>
+          <h3>RSVP</h3>
+          <input id="name-${e.id}" placeholder="Your name"/>
+          <input id="email-${e.id}" placeholder="Email"/>
+          <button class="btn" onclick="rsvp('${e.id}')">Reserve</button>
+        </div>
+      </div>
+    </div>
+  `).join('') || '<p style="color:#8b94a7">No events yet.</p>';
+}
+function rsvp(id){
+  const name = document.getElementById('name-'+id).value.trim();
+  const email = document.getElementById('email-'+id).value.trim();
+  if(!name||!email) return alert('Please fill your name and email.');
+  alert('Thanks, '+name+'! Your RSVP is recorded (demo). A confirmation email would be sent here in production.');
+}
+render();
+</script>
+</body>
+</html>

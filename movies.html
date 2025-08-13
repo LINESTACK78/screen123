@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Screenwave — Movie</title>
+<style>
+  :root{--bg:#0b0e13;--card:#121620;--muted:#8b94a7;--text:#e7ecf5;--accent:#00d4ff;--accent2:#ff3d71}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui}
+  a{color:inherit;text-decoration:none}
+  .nav{display:flex;gap:14px;align-items:center;padding:16px 24px;position:sticky;top:0;background:#0b0e13cc;backdrop-filter:blur(6px);z-index:20}
+  .brand{font-weight:800}.brand span{color:var(--accent)}
+  .container{max-width:1100px;margin:0 auto;padding:24px}
+  .layout{display:grid;grid-template-columns:300px 1fr;gap:20px}
+  .card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:16px;overflow:hidden}
+  .pad{padding:16px}
+  .poster{width:100%;aspect-ratio:2/3;object-fit:cover}
+  .btn{background:#1a2232;color:var(--text);border:1px solid rgba(255,255,255,.1);padding:10px 14px;border-radius:12px;cursor:pointer}
+  .btn.primary{background:linear-gradient(90deg,var(--accent),#41f2ff);color:#002c38;border:0}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{padding:6px 10px;border:1px solid rgba(255,255,255,.12);border-radius:999px;color:#b8c0d4;font-size:12px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .schedule{display:flex;flex-direction:column;gap:10px}
+  .seatmap{display:grid;grid-template-columns:repeat(10,28px);gap:6px;justify-content:start}
+  .seat{width:28px;height:28px;border-radius:6px;background:#1f2635;border:1px solid rgba(255,255,255,.08);display:grid;place-items:center;font-size:11px;cursor:pointer}
+  .seat.sel{outline:2px solid var(--accent)}
+  .seat.taken{background:#2a3145;opacity:.4;pointer-events:none}
+  .screen{height:6px;background:linear-gradient(90deg, #777, #bbb, #777);border-radius:99px;margin:12px 0}
+  @media (max-width:980px){ .layout{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+  <div class="nav">
+    <div class="brand">Screen<span>wave</span></div>
+    <a href="index.html">Home</a><a href="movies.html">Movies</a><a href="events.html">Events</a><a href="news.html">News</a>
+    <div style="margin-left:auto"></div>
+    <a class="btn" href="admin.html">Admin</a>
+  </div>
+
+  <div class="container" id="app"></div>
+
+<script>
+const LS_KEY='screenwaveData';
+function getDB(){return JSON.parse(localStorage.getItem(LS_KEY)||'{"movies":[]}');}
+const params = new URLSearchParams(location.search);
+const id = params.get('id');
+const $=(q,el=document)=>el.querySelector(q);
+
+function render(){
+  const db=getDB(); const m=db.movies.find(x=>x.id===id) || db.movies[0];
+  if(!m){ document.body.innerHTML='<p style="padding:24px">Movie not found.</p>'; return; }
+  $('#app').innerHTML = `
+    <div class="layout">
+      <div class="card">
+        <img class="poster" src="${m.poster}" alt="${m.title}">
+        <div class="pad">
+          <div class="chips">${(m.genres||[]).map(g=>`<span class="chip">${g}</span>`).join('')}</div>
+          <p style="color:#8b94a7;margin:12px 0">${m.caption||''}</p>
+          <button class="btn primary" id="btnBuy">Buy Tickets</button>
+          <a class="btn" style="margin-left:8px" href="${m.trailer}" target="_blank">Watch Trailer</a>
+          <button class="btn" style="margin-left:8px" id="btnShare">Share</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card"><div class="pad">
+          <h1 style="margin:0 0 6px">${m.title} <small style="color:#8b94a7">(${m.year})</small></h1>
+          <div class="grid">
+            <div>
+              <h3>Synopsis</h3>
+              <p style="color:#c6ccda">${m.synopsis||'No synopsis yet.'}</p>
+            </div>
+            <div>
+              <h3>Cast & Crew</h3>
+              <p style="color:#c6ccda"><strong>Cast:</strong> ${(m.cast||[]).map(c=>c.name).join(', ')||'TBA'}</p>
+              <p style="color:#c6ccda"><strong>Crew:</strong> ${(m.crew||[]).map(c=>`${c.role}: ${c.name}`).join(' • ')||'TBA'}</p>
+            </div>
+          </div>
+        </div></div>
+
+        <div class="card"><div class="pad">
+          <h3>Screening Schedule</h3>
+          <div class="schedule">
+            ${(m.screenings||[]).map((s,i)=>`
+              <label style="display:flex;align-items:center;gap:10px">
+                <input type="radio" name="slot" value="${i}"/>
+                <span>${s.date} • ${s.time} • ${s.venue}</span>
+              </label>`).join('') || '<p style="color:#8b94a7">No screenings yet.</p>'}
+          </div>
+        </div></div>
+
+        <div class="card"><div class="pad">
+          <h3>Trailer</h3>
+          <div style="aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden">
+            <iframe width="100%" height="100%" src="${m.trailer}" frameborder="0" allowfullscreen></iframe>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- Seat Picker Modal -->
+    <dialog id="modal" style="border:0;border-radius:16px;padding:0;max-width:720px;width:96%;background:#0c1119;color:var(--text)">
+      <div style="padding:18px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:10px">
+        <strong>Select seats — ${m.title}</strong>
+        <button class="btn" style="margin-left:auto" onclick="document.getElementById('modal').close()">Close</button>
+      </div>
+      <div style="padding:18px;display:grid;grid-template-columns:1fr 300px;gap:16px">
+        <div>
+          <div class="screen"></div>
+          <div id="seatmap" class="seatmap"></div>
+        </div>
+        <div>
+          <h4>Order</h4>
+          <p id="slotTxt" style="color:#8b94a7">No time selected</p>
+          <p><strong>Seats:</strong> <span id="seatsTxt">—</span></p>
+          <p><strong>Total:</strong> <span id="totalTxt">UGX 0</span></p>
+          <button class="btn primary" id="checkout">Pay (Flutterwave demo)</button>
+        </div>
+      </div>
+    </dialog>
+  `;
+
+  $('#btnShare').onclick = async ()=>{
+    const shareData = {title:m.title,text:m.caption||'',url:location.href};
+    if(navigator.share){ await navigator.share(shareData); } else { navigator.clipboard.writeText(location.href); alert('Link copied'); }
+  };
+
+  // Buy flow
+  $('#btnBuy').onclick = ()=>{
+    const anySlot = document.querySelector('input[name="slot"]');
+    if(!anySlot){ alert('No screenings available'); return; }
+    $('#modal').showModal();
+    buildSeats();
+    updateOrder();
+  };
+  $$('.schedule input[name="slot"]').forEach(r=>r.addEventListener('change',updateOrder));
+
+  function buildSeats(){
+    const map = $('#seatmap'); map.innerHTML='';
+    const taken = new Set(['B3','C7','E5']); // demo
+    for(let r=0;r<8;r++){
+      for(let c=0;c<10;c++){
+        const code = String.fromCharCode(65+r)+(c+1);
+        const d = document.createElement('div');
+        d.className='seat'+(taken.has(code)?' taken':'');
+        d.textContent=c+1;
+        d.dataset.code=code;
+        d.title=code;
+        d.onclick=()=>{ d.classList.toggle('sel'); updateOrder(); };
+        map.appendChild(d);
+      }
+    }
+  }
+  function updateOrder(){
+    const slotRadio = document.querySelector('input[name="slot"]:checked');
+    $('#slotTxt').textContent = slotRadio ? $('.schedule label[for="'+slotRadio?.id+'"]')?.textContent || document.querySelector('.schedule').innerText.split('\n').find(Boolean) : 'Select time';
+    const seats=[...document.querySelectorAll('.seat.sel')].map(s=>s.dataset.code);
+    $('#seatsTxt').textContent = seats.join(', ') || '—';
+    const price = 20000; // UGX (demo)
+    $('#totalTxt').textContent = 'UGX ' + (seats.length*price).toLocaleString();
+  }
+  $('#checkout').onclick = ()=>{
+    alert('Demo checkout.\nIntegrate Flutterwave/Stripe here.\nYour seats are reserved for 10 minutes.');
+  };
+}
+render();
+</script>
+</body>
+</html>
